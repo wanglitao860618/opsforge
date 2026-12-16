@@ -1,0 +1,35 @@
+# opsforge 目录属主（架构 §4）
+# 括号中的角色名与团队分工对应；这些占位 GitHub 用户名请在仓库建立后替换为实际账号。
+
+# 默认属主
+*                       @wanglitao860618
+
+# L1 基础层 + 系统/数据库能力 + CLI 公共与 ops/db
+/opsforge/core/         @wanglitao860618
+/opsforge/inspectors/base.py      @wanglitao860618
+/opsforge/inspectors/system.py    @wanglitao860618
+/opsforge/inspectors/database/    @wanglitao860618
+/opsforge/cli/common.py           @wanglitao860618
+/opsforge/cli/ops.py              @wanglitao860618
+/opsforge/cli/db_ops.py           @wanglitao860618
+
+# DevOps / CI-CD 能力与工程化
+/opsforge/inspectors/devops/      @wanglitao860618
+/opsforge/inspectors/cicd/        @wanglitao860618
+/opsforge/cli/devops_ops.py       @wanglitao860618
+/opsforge/cli/cicd_ops.py         @wanglitao860618
+/opsforge/console/server.py       @wanglitao860618
+/opsforge/console/api.py          @wanglitao860618
+/opsforge/console/runner.py       @wanglitao860618
+/opsforge/console/config_view.py  @wanglitao860618
+/.github/                         @wanglitao860618
+/Makefile                         @wanglitao860618
+/pyproject.toml                   @wanglitao860618
+/start.bat                        @wanglitao860618
+/start.sh                         @wanglitao860618
+
+# Console 前端
+/opsforge/console/web/            @wanglitao860618
+
+# 文档
+/docs/                            @wanglitao860618

@@ -1,0 +1,110 @@
+{
+  "_note": "本文件含两层结构：inspect_envelope 为 §5.3 InspectResult 的 --json envelope 样例；health_report 为 §5.4 core.scoring.analyze() 返回值样例。运行时 ops inspect --json 输出的是 inspect_envelope 本体，/api/analyze 返回 health_report 本体；本文件把两者放在一起仅供前后端字段对齐。评分自洽：100-20(disk high)-6(mem warn)-10(docker)-8(disk warn)-6(mem warn)-5(load warn)=45，等级异常；db01 load=2.10 > cores=2 命中 warn -5，且 2.10 < 1.5×2=3 未命中 high。",
+  "inspect_envelope": {
+    "schema": "opsforge/1",
+    "command": "ops.inspect",
+    "ok": true,
+    "exit_code": 0,
+    "data": [
+      {
+        "host": "web01",
+        "target": "10.0.0.11",
+        "ok": true,
+        "sections": {
+          "host": "web01.example.com",
+          "os": "Ubuntu 22.04.3 LTS",
+          "uptime": " 14:32:10 up 42 days,  3:17,  2 users,  load average: 1.20, 0.98, 0.87",
+          "cpu": "cores=8\n top - 14:32:10 up 42 days,  2 users,  load average: 1.20, 0.98, 0.87\n%Cpu(s):  5.2 us,  1.3 sy,  0.0 ni, 93.2 id,  0.2 wa",
+          "mem": "Mem:          16384       12288        1024         256        3072        4096\nSwap:          2048           0        2048",
+          "disk": "Filesystem     Type  Size  Used Avail Use% Mounted on\n/dev/sda1      ext4   50G   45G  2.0G  90% /\ntmpfs          tmpfs 7.8G     0  7.8G   0% /dev/shm",
+          "load": "1.20 0.98 0.87 1/240 12345",
+          "net": "lo               UNKNOWN        127.0.0.1/8\neth0             UP             10.0.0.11/24",
+          "docker": "NAMESPACE   NAME        IMAGE          STATUS\nweb         web-nginx   nginx:1.25     Exited (1) 3 minutes ago\nweb         web-api     app/api:v2.3   Up 2 days"
+        },
+        "error": null,
+        "elapsed_ms": 512
+      },
+      {
+        "host": "db01",
+        "target": "10.0.0.21",
+        "ok": true,
+        "sections": {
+          "host": "db01.example.com",
+          "os": "Debian GNU/Linux 12 (bookworm)",
+          "uptime": " 14:32:12 up 17 days,  8:41,  1 user,  load average: 2.10, 1.75, 1.60",
+          "cpu": "cores=2\n top - 14:32:12 up 17 days,  1 user,  load average: 2.10, 1.75, 1.60\n%Cpu(s): 88.4 us,  6.1 sy,  0.0 ni,  5.3 id,  0.2 wa",
+          "mem": "Mem:           8192        6144         512          64        1536        2048\nSwap:          4096           0        4096",
+          "disk": "Filesystem     Type  Size  Used Avail Use% Mounted on\n/dev/sda1      ext4  100G   72G   24G  72% /\ntmpfs          tmpfs 3.9G     0  3.9G   0% /dev/shm",
+          "load": "2.10 1.75 1.60 2/180 23456",
+          "net": "lo               UNKNOWN        127.0.0.1/8\neth0             UP             10.0.0.21/24",
+          "k8s": "NAMESPACE   NAME            READY   STATUS    RESTARTS\nmonitoring  node-exporter   1/1     Running   0\nmonitoring  metrics-agent   1/1     Running   0"
+        },
+        "error": null,
+        "elapsed_ms": 603
+      }
+    ],
+    "error": null,
+    "meta": {
+      "generated_at": "2026-12-15T12:05:14",
+      "elapsed_ms": 1280,
+      "host_count": 2
+    }
+  },
+  "health_report": {
+    "score": 45,
+    "level": "异常",
+    "host_count": 2,
+    "finding_count": 6,
+    "findings": [
+      {
+        "severity": "high",
+        "host": "web01",
+        "metric": "disk",
+        "value": "90%",
+        "message": "磁盘使用率 90% 过高",
+        "suggestion": "清理日志/临时文件，或扩容挂载点"
+      },
+      {
+        "severity": "warn",
+        "host": "web01",
+        "metric": "memory",
+        "value": "75%",
+        "message": "内存使用率 75% 偏高",
+        "suggestion": "排查占用进程，考虑扩容内存"
+      },
+      {
+        "severity": "warn",
+        "host": "web01",
+        "metric": "docker",
+        "value": "Exited",
+        "message": "容器 web-nginx 处于 Exited 状态",
+        "suggestion": "查看容器日志并重启异常容器"
+      },
+      {
+        "severity": "warn",
+        "host": "db01",
+        "metric": "disk",
+        "value": "72%",
+        "message": "磁盘使用率 72% 偏高",
+        "suggestion": "关注增长趋势，清理无用日志"
+      },
+      {
+        "severity": "warn",
+        "host": "db01",
+        "metric": "memory",
+        "value": "75%",
+        "message": "内存使用率 75% 偏高",
+        "suggestion": "排查占用进程，考虑扩容内存"
+      },
+      {
+        "severity": "warn",
+        "host": "db01",
+        "metric": "load",
+        "value": "2.10/2 cores",
+        "message": "系统负载 2.10 超过 CPU 核数 2",
+        "suggestion": "排查高 CPU 进程，必要时扩容"
+      }
+    ],
+    "generated_at": "2026-12-15T12:05:24"
+  }
+}

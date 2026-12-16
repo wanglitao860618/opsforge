@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: 静态检查 + 测试 + 结构校验
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]" -r requirements.txt
+
+      - name: Ruff 静态检查
+        run: python -m ruff check opsforge tests
+
+      - name: 结构依赖校验
+        # 守住架构 §3.1 依赖铁律：core 不依赖上层；inspectors 不依赖 cli/console；
+        # 依赖只能向下。用内联脚本扫描 import，避免额外配置文件。
+        run: |
+          python - <<'PY'
+          import ast
+          from pathlib import Path
+
+          ROOT = Path("opsforge")
+          layers = {"core": 0, "inspectors": 1, "cli": 2, "console": 2}
+
+          def layer_of(path: Path) -> int | None:
+              parts = path.relative_to(ROOT).parts
+              return layers.get(parts[0]) if parts else None
+
+          violations = []
+          for file in ROOT.rglob("*.py"):
+              src_layer = layer_of(file)
+              if src_layer is None:
+                  continue
+              tree = ast.parse(file.read_text(encoding="utf-8"), filename=str(file))
+              for node in ast.walk(tree):
+                  mod = None
+                  if isinstance(node, ast.ImportFrom) and node.module:
+                      mod = node.module
+                  elif isinstance(node, ast.Import):
+                      mod = node.names[0].name if node.names else None
+                  if not mod or not mod.startswith("opsforge."):
+                      continue
+                  parts = mod.split(".")
+                  if len(parts) < 2:
+                      continue
+                  dst_layer = layers.get(parts[1])
+                  if dst_layer is None:
+                      continue
+                  # 依赖只能向下（数值更小）或同层横向 core 内部；禁止上层依赖下层之外的反向依赖
+                  if src_layer < dst_layer:
+                      violations.append(f"{file}: 反向依赖 {mod}")
+
+          # core 绝对不能 import inspectors/cli/console
+          for file in (ROOT / "core").rglob("*.py"):
+              tree = ast.parse(file.read_text(encoding="utf-8"), filename=str(file))
+              for node in ast.walk(tree):
+                  mods = []
+                  if isinstance(node, ast.ImportFrom) and node.module:
+                      mods = [node.module]
+                  elif isinstance(node, ast.Import):
+                      mods = [n.name for n in node.names]
+                  for mod in mods:
+                      if mod and any(mod.startswith(f"opsforge.{x}") for x in ("inspectors", "cli", "console")):
+                          violations.append(f"{file}: core 不得依赖上层 {mod}")
+
+          if violations:
+              print("结构依赖校验失败:")
+              print("\n".join(sorted(set(violations))))
+              raise SystemExit(1)
+          print("结构依赖校验通过")
+          PY
+
+      - name: Pytest 测试
+        run: python -m pytest tests -q

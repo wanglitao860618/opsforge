@@ -1,0 +1,52 @@
+{
+  "name": "web-rolling-restart",
+  "description": "示例编排：按 steps 顺序执行探活、摘流量、更新、恢复、验收；全部为虚构主机与示例命令。",
+  "continue_on_error": false,
+  "steps": [
+    {
+      "id": "precheck",
+      "name": "探活检查",
+      "command": "echo __OPS_OK__; hostname; uptime",
+      "target": "web01",
+      "timeout": 10,
+      "continue_on_error": false,
+      "require_force": false
+    },
+    {
+      "id": "drain",
+      "name": "摘流量",
+      "command": "systemctl stop nginx",
+      "target": "web01",
+      "timeout": 30,
+      "continue_on_error": false,
+      "require_force": true
+    },
+    {
+      "id": "update",
+      "name": "拉取新版本",
+      "command": "cd /srv/app && git pull --ff-only origin main",
+      "target": "web01",
+      "timeout": 60,
+      "continue_on_error": false,
+      "require_force": false
+    },
+    {
+      "id": "restore",
+      "name": "恢复服务",
+      "command": "systemctl start nginx",
+      "target": "web01",
+      "timeout": 30,
+      "continue_on_error": true,
+      "require_force": true
+    },
+    {
+      "id": "verify",
+      "name": "验收健康检查",
+      "command": "curl -fsS --max-time 10 https://api.example.com/healthz",
+      "target": "web01",
+      "timeout": 15,
+      "continue_on_error": false,
+      "require_force": false
+    }
+  ]
+}

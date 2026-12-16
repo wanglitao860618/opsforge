@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opsforge"
+version = "0.1.0"
+description = "零依赖、本地优先的自动化运维工具箱：一套 CLI 打通 SSH/数据库/容器/CI/CD，一个本地 Web 控制台完成巡检评分与审计。"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "opsforge contributors" }]
+keywords = ["devops", "ssh", "operations", "devops-tools", "local-first", "cli"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: System Administrators",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: System :: Systems Administration",
+]
+# 核心为零标准库之外的依赖；SSH 唯一的硬依赖 paramiko，缺失时 --help/config 仍可用。
+dependencies = [
+  "paramiko>=3.4,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=7.4,<9",
+  "ruff>=0.4,<1",
+  "build>=1.2,<2",
+  "import-linter>=2.0,<3",
+]
+
+[project.urls]
+Homepage = "https://github.com/wanglitao860618/opsforge"
+Repository = "https://github.com/wanglitao860618/opsforge"
+Issues = "https://github.com/wanglitao860618/opsforge/issues"
+
+[project.scripts]
+opsforge-ops = "opsforge.cli.ops:main"
+opsforge-db = "opsforge.cli.db_ops:main"
+opsforge-devops = "opsforge.cli.devops_ops:main"
+opsforge-cicd = "opsforge.cli.cicd_ops:main"
+opsforge-console = "opsforge.console.server:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["opsforge*"]
+exclude = ["tests*"]
+
+[tool.setuptools.package-data]
+opsforge = ["console/web/*"]
+
+# ---------------- ruff ----------------
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+extend-exclude = ["dist", "build", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+ignore = [
+  "E501",   # 行宽由 formatter 处理，中文注释允许更长
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # 包级导出允许未使用 import
+
+# ---------------- pytest ----------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+addopts = "-ra"
+filterwarnings = ["ignore::DeprecationWarning"]
