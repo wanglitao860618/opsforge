@@ -46,16 +46,20 @@ class RedisAdapter(BaseDbAdapter):
         return real + " BGSAVE", shown + " BGSAVE"
 
     def health_sql(self) -> str:
-        """客户端/统计/内存/复制信息 + 键数量。"""
-        return "INFO clients; INFO stats; INFO memory; INFO replication; DBSIZE"
+        """全量 INFO（一次涵盖 clients/stats/memory/replication/keyspace）。
+
+        注意：redis-cli 不支持分号分隔的多命令（那是 SQL 方言），
+        必须返回单条 Redis 命令；INFO 无参数即返回全部 section。
+        """
+        return "INFO"
 
     def slowlog_sql(self, limit: int) -> str:
         """慢日志；limit 做整数化处理避免注入。"""
         return f"SLOWLOG GET {max(1, int(limit))}"
 
     def size_sql(self) -> str:
-        """内存概况 + 键数量。"""
-        return "INFO memory; DBSIZE"
+        """各 DB 键数量统计（INFO keyspace 段）。"""
+        return "INFO keyspace"
 
 
 __all__ = ["RedisAdapter"]
