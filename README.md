@@ -11,6 +11,10 @@
   </p>
 </div>
 
+<p align="center">
+  <img src="assets/demo.gif" alt="opsforge 演示：ops inspect 采集两台主机 → 健康分 45 / 100 → 6 项异常与处置建议" width="880">
+</p>
+
 ---
 
 **一套 CLI 打通 SSH / 数据库 / 容器 / CI/CD，一个本地 Web 控制台完成巡检评分与审计，凭据天生不入代码、不落日志。**
@@ -56,7 +60,7 @@
 ## 架构一览
 
 ```text
-L4 入口层    cli/* (5 个 CLI)            console/web/* (浏览器 UI)
+L4 入口层    cli/* (5 个 CLI)            opsforge/console/web/* (浏览器 UI)
                   │                              │
 L3 服务层          │                     console/server + api + runner + config_view
                   │                              └─(subprocess --json)─► CLI

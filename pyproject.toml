@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opsforge"
-version = "0.2.0"
+version = "0.3.0"
 description = "零依赖、本地优先的自动化运维工具箱：一套 CLI 打通 SSH/数据库/容器/CI/CD，一个本地 Web 控制台完成巡检评分与审计。"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -22,6 +22,7 @@ classifiers = [
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: System :: Systems Administration",
 ]
 # 核心为零标准库之外的依赖；SSH 唯一的硬依赖 paramiko，缺失时 --help/config 仍可用。

@@ -432,3 +432,14 @@ details.log-details pre { margin: 8px 0 0; font-size: 11px; color: var(--text-so
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* 3.6) 巡检主机列表（v0.3.0 起：/api/analyze 由巡检结果驱动，报告页展示纳管主机） */
+.host-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.host-chip {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 5px 10px; border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface-soft); font-weight: 600; font-size: 13px;
+}
+.host-chip small { color: var(--text-muted); font-weight: 400; font-family: var(--mono); }
+.host-chip.is-ok { border-color: #86efac; background: var(--green-soft); color: #166534; }
+.host-chip.is-fail { border-color: #fca5a5; background: var(--red-soft); color: #991b1b; }

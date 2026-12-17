@@ -135,6 +135,32 @@ class TestAnalyze:
         _, status = api.route("POST", "/api/analyze", {"results": "bad"})
         assert status == 400
 
+    def test_analyze_with_real_inspect_results(self):
+        """T-8 回归：前端把 `ops inspect --json` 的 data 作为 results 传入后须得到真实评分。
+
+        用 docs/examples/inspect_report.example.json 中自洽样例（45 分 / 6 异常项）。
+        """
+        from pathlib import Path
+
+        example = Path(__file__).resolve().parents[2] / "docs" / "examples" / "inspect_report.example.json"
+        payload = json.loads(example.read_text(encoding="utf-8"))
+        results = payload["inspect_envelope"]["data"]
+        body, status = api.route("POST", "/api/analyze", {"results": results})
+        assert status == 200
+        assert body["score"] == 45
+        assert body["host_count"] == len(results) > 0
+        assert body["finding_count"] == len(body["findings"]) == 6
+
+
+class TestStatic:
+    def test_web_dir_lives_inside_package(self):
+        """v0.3.0：静态资源随包分发（wheel 才能含 index.html/app.js/style.css）。"""
+        assert api.WEB_DIR.name == "web"
+        assert api.WEB_DIR.parent.name == "console"
+        assert api.WEB_DIR.parent.parent.name == "opsforge"
+        for name in ("index.html", "app.js", "style.css"):
+            assert (api.WEB_DIR / name).is_file(), name
+
 
 class TestConfigSave:
     def test_reject_redacted_marker(self):

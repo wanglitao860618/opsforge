@@ -340,6 +340,7 @@ const state = {
   auditEntries: [],
   clients: [],
   report: null,
+  inspect: null,
   busy: false
 };
 const PAGE_LOADERS = { overview: loadOverview, audit: loadAudit, config: loadConfig, report: renderReport, clients: loadClients, ops: updatePreview };
@@ -664,6 +665,12 @@ function renderReport() {
     </li>`;
   }).join('') : '<li class="all-clear">未发现异常项，各指标处于健康水位。</li>';
 
+  const inspectResults = (state.inspect && Array.isArray(state.inspect.data)) ? state.inspect.data : [];
+  const hostChips = inspectResults.length ? `
+    <div class="card"><div class="card-head"><h2>巡检主机</h2><span class="badge badge-neutral">${inspectResults.length} 台</span></div>
+      <ul class="host-chips">${inspectResults.map(item => `<li class="host-chip ${item.ok ? 'is-ok' : 'is-fail'}"><span>${esc(item.host || item.target || '主机')}</span><small>${esc(item.target || '')}</small></li>`).join('')}</ul>
+    </div>` : '';
+
   $('#report-content').innerHTML = `
     <div class="report-top">
       <div class="card score-card">${ring}<p class="score-caption">生成时间 ${esc(formatTime(report.generated_at))}</p></div>
@@ -677,6 +684,7 @@ function renderReport() {
         </div>
       </div>
     </div>
+    ${hostChips}
     <div class="card"><div class="card-head"><h2>异常项与处置建议</h2><span class="badge badge-neutral">按严重度排序</span></div>
       <ul class="finding-list">${findingItems}</ul>
     </div>`;
@@ -692,9 +700,20 @@ async function runAnalyze() {
   button.disabled = true;
   button.textContent = '巡检中…';
   try {
-    state.report = await api('/api/analyze', { method: 'POST' });
+    // 数据流：先经 /api/run 执行 `ops inspect --json` 采集各主机结果，
+    // 再把 results 交给 /api/analyze 评分（两接口契约不变：run 返回 envelope、analyze 返回 HealthReport）。
+    const envelope = await api('/api/run', {
+      method: 'POST',
+      body: { script: 'ops', args: ['inspect'], command: 'ops.inspect' }
+    });
+    const results = envelope && Array.isArray(envelope.data) ? envelope.data : [];
+    if (!results.length) {
+      throw new Error((envelope && envelope.error && envelope.error.message) || '巡检未返回任何主机结果，请检查 .env 中的 SSH_HOSTS 配置。');
+    }
+    state.inspect = envelope;
+    state.report = await api('/api/analyze', { method: 'POST', body: { results } });
     renderReport();
-    toast(`巡检完成：${state.report.level || '—'} · ${state.report.score ?? '—'} 分`, 'success');
+    toast(`巡检完成：${state.report.level || '—'} · ${state.report.score ?? '—'} 分（${state.report.host_count ?? results.length} 台主机）`, 'success');
   } catch (err) {
     toast(`巡检失败：${err.message}`, 'error');
   } finally {

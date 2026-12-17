@@ -4,7 +4,7 @@
 |---|---|
 | 文档版本 | v1.0 |
 | 交接日期 | 2026-12-16 |
-| 交接物 | opsforge v0.2.0 本地运维工作站（代码 + 运行环境 + 演练目标 + 文档） |
+| 交接物 | opsforge v0.3.0 本地运维工作站（代码 + 运行环境 + 演练目标 + 文档） |
 | 项目根目录 | `C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge/` |
 
 > 本文档面向**接手本系统运维/开发工作的人**。面向最终用户的操作指引见 [`USER_MANUAL.md`](USER_MANUAL.md)。
@@ -19,7 +19,7 @@ opsforge 是零依赖、本地优先的自动化运维工具箱：4 个 CLI（SS
 
 | 项 | 状态 |
 |---|---|
-| 功能开发 | ✅ 五成员全部交付，284 pytest 全绿，ruff clean（v0.1.0 四大 CLI + v0.2.0 代运维层） |
+| 功能开发 | ✅ 五成员全部交付，286 pytest 全绿，ruff clean（v0.1.0 四大 CLI + v0.2.0 代运维层 + v0.3.0 控制台巡检数据流与打包修复） |
 | 上线验收 | ✅ 关千锤验收放行（0 阻断项） |
 | 本地运行环境 | ✅ venv 就绪，paramiko 3.5.1 |
 | SSH 闭环 | ✅ 本机 OpenSSH Server + 密钥免密登录已打通 |
@@ -27,7 +27,7 @@ opsforge 是零依赖、本地优先的自动化运维工具箱：4 个 CLI（SS
 | Web 控制台 | ✅ 六页面（含「客户管理」）+ API 全链路 200，仅监听 127.0.0.1:8765 |
 | 代运维闭环（v0.2.0） | ✅ `service_ops` 多客户档案 / 巡检 / 品牌化报告 / 告警通知 / 定时调度（单测覆盖，未接真实 Webhook） |
 | 商业化物料 | ✅ `../opsforge-sales/`（套餐定价、获客手册、接入路线图、样例报告）+ `../ops-delivery/`（软件清单 + 安装/联动/排障/入场执行文档） |
-| GitHub 发布 | ✅ 已上线 https://github.com/wanglitao860618/opsforge ：main 8 提交已推送、tag `v0.2.0` 已发布 Release（whl + tar.gz）、12 个 Topics 已打、CI 修好后全绿 |
+| GitHub 发布 | ✅ 已上线 https://github.com/wanglitao860618/opsforge ：`v0.2.0`、`v0.3.0` 均已发 Release（whl + tar.gz）、12 Topics、CI 3.9/3.11/3.12/3.13 全绿、README 首屏演示动图 |
 
 ## 2. 本地环境拓扑
 
@@ -76,7 +76,7 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 # 或双击 start.bat
 
 # 4) 全量测试（改动代码后必跑）
-.venv/Scripts/python.exe -m pytest tests/ -q        # 期望 284 passed
+.venv/Scripts/python.exe -m pytest tests/ -q        # 期望 286 passed
 .venv/Scripts/python.exe -m ruff check .             # 期望 All checks passed
 ```
 
@@ -117,7 +117,7 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 | T-5 | Redis 5.0 兼容回归 | 低 | redis 适配器已按单命令修复并真机验证；后续新增命令时注意 redis-cli 不支持分号多语句 |
 | T-6 | README 动图 / PyPI / 双语 README | 低 | 涨星运营清单：Topics 与 Release 已完成（12 topics、v0.2.0 含 whl/tar.gz）；剩下 README 首屏动图、Show HN / awesome lists 投递、PyPI 发布 |
 | T-7 | 告警通道真实联调 | 中 | `service_ops notify` 目前仅用本地 mock 验证；需在 `.env` 填入真实 `OPS_WEBHOOK_WECOM/DINGTALK/FEISHU` 地址后 `--dry-run` 再 `--force` 实测 |
-| T-8 | 控制台巡检数据流 | 中 | `/api/analyze` 在未传 results 时返回 score 100 / host_count 0；需前端把「一键巡检」结果回传后评分才反映真实主机（v0.3 待修） |
+| T-8 | ~~控制台巡检数据流~~ ✅ v0.3.0 已修 | - | 前端 `runAnalyze` 先 `POST /api/run`（`ops inspect --json`）再把 `data` 作为 `results` 交 `POST /api/analyze`；报告页新增「巡检主机」区块；回归测试 `test_analyze_with_real_inspect_results`（45 分 / 6 项 / host_count>0） |
 
 ## 7. GitHub 发布状态与日常推送（T-1 已完成）
 
@@ -148,7 +148,10 @@ git tag -a v0.x.y -m "说明" && git push origin v0.x.y   # 打新版（tag 必�
 | `opsforge/console/` | Web 控制台（server/api/runner/config_view + web 三件套，含客户管理页） |
 | `docs/` | 架构 / 配置字典 / 快速上手 / CLI 参考 / 安全模型 / 代运维 CLI / 产品说明书 / 本文档 |
 | `assets/.env.example` | 配置模板（占位符，可安全公开） |
-| `tests/` | 284 个单测（SSH/远端全 mock） |
+| `tests/` | 286 个单测（SSH/远端全 mock；含 T-8 回归 + 静态资源随包分发） |
 | `.github/workflows/` | ci.yml（ruff+pytest+结构检查）与 release.yml（tag 构建发布） |
-| `../opsforge-sales/` | 商业物料：套餐定价、接入路线图、获客手册、合同/接入表单模板、样例报告、落地页 |
+| `scripts/make_demo_gif.py` | 生成 README 首屏 `assets/demo.gif`（Pillow 绘制，取自 docs/examples 真实样例） |
+| `assets/demo.gif` | README 演示动图（1000×560，40 帧），v0.3.0 新增 |
+| `docs/LAUNCH_KIT.md` | 发布与投递物料（Show HN / Reddit / V2EX / awesome-lists / PyPI 步骤 / 7 天节奏） |
+| `../opsforge-sales/` | 商业物料：套餐定价、接入路线图、获客手册、地推作战手册（04）、地推单页（A5 双面）、合同/接入表单模板、样例报告、落地页 |
 | `../ops-delivery/` | 交付包：15 个运维软件安装包 + SHA256 校验 + 安装/联动/排障/入场执行文档 + OpsConsole Team 产品 |

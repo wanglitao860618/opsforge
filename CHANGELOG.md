@@ -4,8 +4,23 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- **README 首屏演示动图** `assets/demo.gif`（1000×560，68 帧）：`ops inspect` 采集 web01/db01 → 健康分收敛到 45 → 等级「异常」→ 6 项异常逐条呈现；由 `scripts/make_demo_gif.py` 从 `docs/examples/inspect_report.example.json` 的真实样例渲染，可重复生成。
+- **发布物料包** `docs/LAUNCH_KIT.md`：Show HN / Reddit / V2EX 文案、awesome-lists 投递条目与 PR 目标、PyPI 发布步骤与 7 天发布检查表。
+- 控制台巡检报告新增「巡检主机」区块（每台主机的可达状态与目标地址）。
+
+### Changed
+
+- **前端静态资源迁入包内** `opsforge/console/web/`（原 `console/web/`）：v0.2.0 的 wheel 只有 57 个文件、不含 `index.html/app.js/style.css`，`pip install opsforge` 后控制台无页面；迁移后 `package-data` 生效，wheel/sdist 与仓库内运行都能正确加载 UI。
+- 新增 `Python :: 3.13` 分类器（CI 已覆盖 3.13）。
+- 控制台「执行巡检」数据流改为两步：先 `POST /api/run` 执行 `ops inspect --json`，再把 `data` 作为 `results` 交给 `POST /api/analyze` 评分；接口契约不变（run 返回 envelope、analyze 返回 HealthReport）。
+
 ### Fixed
 
+- **T-8 控制台巡检数据流**：此前 `/api/analyze` 未携带 results，健康分恒为 100、`host_count=0`；现在分数由真实巡检结果驱动（失败时提示检查 `SSH_HOSTS`）。
 - **CI Python 3.9 矩阵失败**：`ubuntu-latest` 已切换到 Ubuntu 26.04，`actions/setup-python` 无 3.9 预编译包（`The version '3.9' ... was not found for Ubuntu 26.04`）。CI 固定 `runs-on: ubuntu-22.04`，新增 3.13 矩阵项并关闭 `fail-fast`（单个版本失败不再取消其它版本）；内联「结构依赖校验」脚本去掉 `int | None` 注解以兼容 3.9 语法。
 
 ## [0.2.0] - 2026-12-16
@@ -38,6 +53,7 @@
 
 - 由成熟蓝本 `linux-ssh-ops` 工程化演进而来，命令语义与参数名保持兼容，零学习成本迁移。
 
-[Unreleased]: https://github.com/wanglitao860618/opsforge/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/wanglitao860618/opsforge/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/wanglitao860618/opsforge/releases/tag/v0.3.0
 [0.2.0]: https://github.com/wanglitao860618/opsforge/releases/tag/v0.2.0
 [0.1.0]: https://github.com/wanglitao860618/opsforge/releases/tag/v0.1.0
