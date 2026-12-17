@@ -4,7 +4,7 @@
 |---|---|
 | 文档版本 | v1.0 |
 | 交接日期 | 2026-12-16 |
-| 交接物 | opsforge v0.1.0 本地运维工作站（代码 + 运行环境 + 演练目标 + 文档） |
+| 交接物 | opsforge v0.2.0 本地运维工作站（代码 + 运行环境 + 演练目标 + 文档） |
 | 项目根目录 | `C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge/` |
 
 > 本文档面向**接手本系统运维/开发工作的人**。面向最终用户的操作指引见 [`USER_MANUAL.md`](USER_MANUAL.md)。
@@ -19,13 +19,15 @@ opsforge 是零依赖、本地优先的自动化运维工具箱：4 个 CLI（SS
 
 | 项 | 状态 |
 |---|---|
-| 功能开发 | ✅ 五成员全部交付，254 pytest 全绿，ruff clean |
+| 功能开发 | ✅ 五成员全部交付，284 pytest 全绿，ruff clean（v0.1.0 四大 CLI + v0.2.0 代运维层） |
 | 上线验收 | ✅ 关千锤验收放行（0 阻断项） |
 | 本地运行环境 | ✅ venv 就绪，paramiko 3.5.1 |
 | SSH 闭环 | ✅ 本机 OpenSSH Server + 密钥免密登录已打通 |
 | db_ops 实战 | ✅ 对本机 Redis 5.0.14 ping/health/size 全通（真实主机验证） |
-| Web 控制台 | ✅ 五页面 + API 全链路 200，仅监听 127.0.0.1:8765 |
-| GitHub 发布 | ⏳ 待网络恢复推送（本地 3 个提交已就绪，见 §7） |
+| Web 控制台 | ✅ 六页面（含「客户管理」）+ API 全链路 200，仅监听 127.0.0.1:8765 |
+| 代运维闭环（v0.2.0） | ✅ `service_ops` 多客户档案 / 巡检 / 品牌化报告 / 告警通知 / 定时调度（单测覆盖，未接真实 Webhook） |
+| 商业化物料 | ✅ `../opsforge-sales/`（套餐定价、获客手册、接入路线图、样例报告）+ `../ops-delivery/`（软件清单 + 安装/联动/排障/入场执行文档） |
+| GitHub 发布 | ⏳ 待网络恢复推送（本地 5 个提交已就绪，见 §7） |
 
 ## 2. 本地环境拓扑
 
@@ -74,7 +76,7 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 # 或双击 start.bat
 
 # 4) 全量测试（改动代码后必跑）
-.venv/Scripts/python.exe -m pytest tests/ -q        # 期望 254 passed
+.venv/Scripts/python.exe -m pytest tests/ -q        # 期望 284 passed
 .venv/Scripts/python.exe -m ruff check .             # 期望 All checks passed
 ```
 
@@ -99,7 +101,7 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 
 ## 5. 代码与提交规范
 
-- Git 仓库：项目根目录，`main` 分支，当前 3 个提交（v0.1.0 基线 + requirements 修复 + Redis 修复）。
+- Git 仓库：项目根目录，`main` 分支，当前 5 个提交（v0.1.0 基线 + requirements 修复 + Redis 修复 + 文档 + v0.2.0 代运维层同步）。
 - 提交遵循 Conventional Commits（feat/fix/docs/test）。
 - 依赖铁律：`cli/console → inspectors → core` 单向；core 不依赖上层；inspectors 互不依赖。CI 有结构检查。
 - 扩展点：新增数据库 / CI 平台 / 能力域 = 「加适配器文件 + 注册表注册」，不动核心逻辑，见 [`CONTRIBUTING.md`](../CONTRIBUTING.md)。
@@ -114,6 +116,8 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 | T-4 | Linux 巡检目标 | 中 | `ops inspect` 采集的是 Linux 命令（df/free/uptime），在 Windows 目标上不适用。接入 Linux 目标（VMware 虚拟机或云主机）后评分闭环才完整。D:\ruanjianbao 有 VMware Workstation 15 安装包与密钥，虚拟机 ISO 需自备 |
 | T-5 | Redis 5.0 兼容回归 | 低 | redis 适配器已按单命令修复并真机验证；后续新增命令时注意 redis-cli 不支持分号多语句 |
 | T-6 | README 动图 / PyPI / 双语 README | 低 | 涨星运营清单，见验收报告建议（Star 运营五条：动图、Topics、Release、Show HN、awesome lists） |
+| T-7 | 告警通道真实联调 | 中 | `service_ops notify` 目前仅用本地 mock 验证；需在 `.env` 填入真实 `OPS_WEBHOOK_WECOM/DINGTALK/FEISHU` 地址后 `--dry-run` 再 `--force` 实测 |
+| T-8 | 控制台巡检数据流 | 中 | `/api/analyze` 在未传 results 时返回 score 100 / host_count 0；需前端把「一键巡检」结果回传后评分才反映真实主机（v0.3 待修） |
 
 ## 7. GitHub 推送操作指引（T-1 详细步骤）
 
@@ -122,20 +126,22 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 git remote add origin https://github.com/wanglitao860618/opsforge.git   # 已配置可跳过
 git push -u origin main        # 首次推送浏览器会弹 GitHub 授权窗口
-git tag v0.1.0 && git push origin v0.1.0   # 触发 release.yml 自动构建
+git tag v0.2.0 && git push origin v0.2.0   # 触发 release.yml 自动构建（__version__ 已同步 0.2.0）
 ```
 
-**方式 B（网络受限时）**：在 github.com/new 创建空仓库（不勾 README 初始化）→ 通过 WorkBuddy 的 GitHub 内部通道分批推送 94 个文件。
+**方式 B（网络受限时）**：在 github.com/new 创建空仓库（不勾 README 初始化）→ 通过 WorkBuddy 的 GitHub 内部通道分批推送 103 个源码文件（不含 `.env`、`.venv`、缓存）。
 
 ## 8. 关键文件索引
 
 | 路径 | 内容 |
 |---|---|
-| `opsforge/core/` | 基础层：config/credentials/ssh/safety/audit/output/scoring/registry |
+| `opsforge/core/` | 基础层：config/credentials/ssh/safety/audit/output/scoring/registry + v0.2 clients/notify/report/scheduler |
 | `opsforge/inspectors/` | 能力层：system / database / devops / cicd |
-| `opsforge/cli/` | 四个 CLI 入口 + 公共参数 |
-| `opsforge/console/` | Web 控制台（server/api/runner/config_view + web 三件套） |
-| `docs/` | 架构 / 配置字典 / 快速上手 / CLI 参考 / 安全模型 / 本文档 |
+| `opsforge/cli/` | 五个 CLI 入口（ops/db_ops/devops_ops/cicd_ops/service_ops）+ 公共参数 |
+| `opsforge/console/` | Web 控制台（server/api/runner/config_view + web 三件套，含客户管理页） |
+| `docs/` | 架构 / 配置字典 / 快速上手 / CLI 参考 / 安全模型 / 代运维 CLI / 产品说明书 / 本文档 |
 | `assets/.env.example` | 配置模板（占位符，可安全公开） |
-| `tests/` | 254 个单测（SSH/远端全 mock） |
+| `tests/` | 284 个单测（SSH/远端全 mock） |
 | `.github/workflows/` | ci.yml（ruff+pytest+结构检查）与 release.yml（tag 构建发布） |
+| `../opsforge-sales/` | 商业物料：套餐定价、接入路线图、获客手册、合同/接入表单模板、样例报告、落地页 |
+| `../ops-delivery/` | 交付包：15 个运维软件安装包 + SHA256 校验 + 安装/联动/排障/入场执行文档 + OpsConsole Team 产品 |

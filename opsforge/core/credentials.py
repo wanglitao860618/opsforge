@@ -33,6 +33,10 @@ SENSITIVE_KEYS: frozenset[str] = frozenset(
         "JENKINS_TOKEN",
         "GITLAB_TOKEN",
         "SSH_HOSTS",  # 单行 JSON，可能内嵌 password/passphrase
+        "OPS_WEBHOOK_WECOM",  # 群机器人 webhook URL 内含密钥
+        "OPS_WEBHOOK_DINGTALK",
+        "OPS_WEBHOOK_FEISHU",
+        "OPS_WEBHOOK_URL",
     }
 )
 

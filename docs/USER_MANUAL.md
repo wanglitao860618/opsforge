@@ -1,7 +1,7 @@
 # opsforge 产品使用说明书
 
 **产品名称**：opsforge 本地运维工作站
-**版本**：v0.1.0　|　**适用对象**：需要看管服务器/数据库的运维人员、站长、小微技术团队
+**版本**：v0.2.0　|　**适用对象**：需要看管服务器/数据库的运维人员、站长、小微技术团队
 **一句话介绍**：一条命令巡检你的服务器和数据库，给出 0-100 健康分和处置建议；打开浏览器就能操作，密码永远不进代码和日志。
 
 ---
@@ -62,9 +62,9 @@ SSH_KEY_PATH=C:/Users/你/.ssh/id_rsa
 
 > 安全提示：`.env` 文件已在版本库排除清单里，永远不会被上传或分享。请像保管银行卡密码一样保管它（建议 `chmod 600` / 仅本人可读）。
 
-## 4. 开始使用：五个页面
+## 4. 开始使用：六个页面
 
-启动控制台后，浏览器左侧导航有五个页面：
+启动控制台后，浏览器左侧导航有六个页面：
 
 ### 4.1 概览
 开机第一屏：本机配置是否就绪、纳管了几台主机、最近做过什么操作、顶部显示"服务正常/未连接"。**新用户先看这里确认绿灯**。
@@ -81,10 +81,14 @@ SSH_KEY_PATH=C:/Users/你/.ssh/id_rsa
 
 建议每周巡检一次，把报告页截图存档，健康分趋势就是你服务器的体检记录。
 
-### 4.4 审计日志
+### 4.4 客户管理（v0.2 新增）
+
+对外提供代运维服务时用这一页：把每个客户登记为一条档案（客户名 + 该客户 `.env` 路径，档案里不存任何密码），列表里一键「巡检」「生成报告」。报告是带品牌抬头的单文件 HTML，可直接发给客户或打印成 PDF。
+
+### 4.5 审计日志
 所有执行过的操作自动留痕：时间、操作人、命令（密码已自动打码为 ***）、结果、耗时。支持关键字过滤。出现纠纷或故障时，这里就是"谁在什么时候做了什么"的证据。
 
-### 4.5 配置管理
+### 4.6 配置管理
 查看当前配置（只显示认证方式，**永不显示密码原文**）；查看 `.env` 打码后的内容。带 *** 的内容不可写回，防止把已打码的文本覆盖真实配置。
 
 ## 5. 不开浏览器：命令行速查
@@ -100,7 +104,25 @@ SSH_KEY_PATH=C:/Users/你/.ssh/id_rsa
 
 命令后的 `--json` 让结果变成结构化数据，可交给脚本、Excel 或 AI 助手继续处理。全部命令与参数见 `docs/CLI_REFERENCE.md`。
 
-## 6. 看懂执行结果
+## 6. 对外代运维：把巡检变成可交付服务（v0.2 新增）
+
+如果你给别的公司做运维，用 `service_ops` 把「巡检 → 报告 → 告警 → 留痕」串成服务闭环。每个客户一份独立 `.env`，互不干扰。
+
+| 想做什么 | 命令 |
+|---|---|
+| 登记一个客户 | `python -m opsforge.cli.service_ops clients add 客户A D:/clients/clientA/.env --note "标准版"` |
+| 查看客户列表 | `python -m opsforge.cli.service_ops clients list` |
+| 巡检并出健康分 | `python -m opsforge.cli.service_ops inspect --client 客户A --json` |
+| 生成品牌化报告 | `python -m opsforge.cli.service_ops report --client 客户A --out reports/客户A.html` |
+| 告警通道演练 | `python -m opsforge.cli.service_ops notify --client 客户A --dry-run` |
+| 真正发送告警 | `python -m opsforge.cli.service_ops notify --client 客户A --force` |
+| 定时巡检（常驻） | `python -m opsforge.cli.service_ops schedule daemon --interval 3600 --alert --report-dir reports/` |
+
+- 客户档案保存在 `~/.opsforge/clients.json`（可用 `OPS_CLIENTS_PATH` 指定），**只存客户名和 `.env` 路径，不存凭据**。
+- 告警通道支持企业微信 / 钉钉 / 飞书 / 通用 Webhook，在 `.env` 里配 `OPS_WEBHOOK_*`；健康分低于 `OPS_ALERT_MIN_SCORE`（默认 70）或出现高危项才触发。
+- 真正外发告警必须加 `--force`，不加只做演练。完整说明见 `docs/SERVICE_CLI.md`。
+
+## 7. 看懂执行结果
 
 | 字段 | 含义 |
 |---|---|
@@ -108,7 +130,7 @@ SSH_KEY_PATH=C:/Users/你/.ssh/id_rsa
 | error.type | UnsafeOperationError = 危险操作未确认；ConfigError = 配置没填对；AuthError = 登录失败 |
 | findings[].severity | high = 高危（尽快处理）；warn = 关注（择期处理） |
 
-## 7. 常见问题（FAQ）
+## 8. 常见问题（FAQ）
 
 **Q1：点「执行」没反应 / 连接不上？**
 先到「运维操作」页跑一次 `ops → test`。若提示 AuthError：用户名或密码不对；若提示连接超时：服务器 IP/端口不对、或服务器防火墙没放行 22 端口。
@@ -128,7 +150,7 @@ SSH_KEY_PATH=C:/Users/你/.ssh/id_rsa
 **Q6：怎么升级/迁移到新电脑？**
 拷贝整个项目文件夹 + 你的 `.env`；在新电脑装 Python 后双击 `start.bat` 即可。审计日志默认在 `~/.opsforge/audit.jsonl`，需要历史记录时一并拷走。
 
-## 8. 求助与反馈
+## 9. 求助与反馈
 
 - 使用问题：先看 `docs/QUICKSTART.md`（5 分钟上手）与 `docs/CLI_REFERENCE.md`（全命令参考）
 - Bug 反馈：GitHub 仓库 Issues（附 `--json` 输出与审计日志截图，**务必先确认没有真实密码**）

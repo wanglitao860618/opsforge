@@ -30,7 +30,9 @@ from opsforge.core.credentials import redact
 from opsforge.core.output import build_envelope
 
 # 允许的 CLI 脚本名（与前端 SCRIPTS 的 key 一致，同时就是 python 模块后缀）
-ALLOWED_SCRIPTS: frozenset[str] = frozenset({"ops", "db_ops", "devops_ops", "cicd_ops"})
+ALLOWED_SCRIPTS: frozenset[str] = frozenset(
+    {"ops", "db_ops", "devops_ops", "cicd_ops", "service_ops"}
+)
 
 # script → 允许的子命令（与架构 §4 / 前端 COMMANDS 对齐，防注入）
 SCRIPT_COMMANDS: dict[str, frozenset[str]] = {
@@ -40,6 +42,7 @@ SCRIPT_COMMANDS: dict[str, frozenset[str]] = {
     "db_ops": frozenset({"ping", "health", "query", "slowlog", "size", "backup", "config"}),
     "devops_ops": frozenset({"docker", "k8s", "nginx", "cron", "deploy", "playbook", "report"}),
     "cicd_ops": frozenset({"jenkins", "gitlab"}),
+    "service_ops": frozenset({"clients", "inspect", "report", "notify", "schedule"}),
 }
 
 # 变更类动作 token（与前端 MUTATING_VALUES 一致）：args 中任一 token 命中即需确认。

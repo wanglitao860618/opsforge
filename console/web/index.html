@@ -53,6 +53,10 @@
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 17V9m4 8V4m4 13v-6m4 6V7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
           <span>巡检报告</span>
         </button>
+        <button type="button" class="nav-item" data-page="clients">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-6 7c0-2.8 2.7-5 6-5s6 2.2 6 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>客户管理</span>
+        </button>
         <button type="button" class="nav-item" data-page="audit">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 2.5h7l3 3V17a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7 9h6M7 12h6M7 15h4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <span>审计日志</span>
@@ -169,6 +173,53 @@
               <h2>尚未生成巡检报告</h2>
               <p class="muted">点击右上角「执行巡检」，对纳管主机采集 CPU / 内存 / 磁盘 / 负载 / 容器等指标。</p>
             </div>
+          </div>
+        </section>
+
+        <!-- 3.5 客户管理 -->
+        <section class="page" id="page-clients" data-page="clients" aria-labelledby="title-clients" hidden>
+          <div class="page-head">
+            <div>
+              <h1 id="title-clients">客户管理</h1>
+              <p class="page-sub">每个客户一份独立 .env；一键巡检、生成品牌化报告。凭据只留在客户自己的配置里。</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="btn btn-outline" id="btn-clients-refresh">刷新</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>登记新客户</h2><span class="badge badge-neutral">写入 ~/.opsforge/clients.json</span></div>
+            <form id="client-form" class="field-grid" novalidate>
+              <div class="field">
+                <label for="client-name">客户名称</label>
+                <input class="input" id="client-name" name="name" placeholder="如：客户A-生产环境" autocomplete="off" required>
+              </div>
+              <div class="field">
+                <label for="client-env">客户 .env 路径</label>
+                <input class="input" id="client-env" name="env_file" placeholder="如：D:/clients/clientA/.env" autocomplete="off" required>
+              </div>
+              <div class="field">
+                <label for="client-note">备注</label>
+                <input class="input" id="client-note" name="note" placeholder="联系人 / 套餐（可选）" autocomplete="off">
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="btn-client-add">登记客户</button>
+              </div>
+            </form>
+          </div>
+          <div class="card table-card">
+            <div class="card-head"><h2>已登记客户</h2><span id="clients-count" class="badge badge-neutral">—</span></div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <caption class="sr-only">客户列表，可巡检、生成报告或移除登记</caption>
+                <thead><tr><th scope="col">客户</th><th scope="col">配置文件</th><th scope="col">备注</th><th scope="col">登记时间</th><th scope="col">操作</th></tr></thead>
+                <tbody id="clients-body"><tr><td colspan="5" class="muted">加载中…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card" id="client-result-card" hidden>
+            <div class="card-head"><h2>客户巡检结果</h2><span id="client-result-badge" class="badge badge-neutral">—</span></div>
+            <div id="client-result" class="result-body"></div>
           </div>
         </section>
 

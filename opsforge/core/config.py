@@ -196,6 +196,14 @@ def load_config(
         "jenkins_token": pick("JENKINS_TOKEN"),
         "gitlab_url": pick("GITLAB_URL").rstrip("/"),
         "gitlab_token": pick("GITLAB_TOKEN"),
+        # 告警通知（对外代运维：巡检异常时推送到群机器人）
+        "webhook_wecom": pick("OPS_WEBHOOK_WECOM"),
+        "webhook_dingtalk": pick("OPS_WEBHOOK_DINGTALK"),
+        "webhook_feishu": pick("OPS_WEBHOOK_FEISHU"),
+        "webhook_url": pick("OPS_WEBHOOK_URL"),
+        "alert_min_score": _to_int(
+            "OPS_ALERT_MIN_SCORE", pick("OPS_ALERT_MIN_SCORE", "70"), 70
+        ),
     }
     if cfg["db_type"] not in DEFAULT_DB_PORTS:
         # 未知类型交给 DbAdapter 注册表报错，这里先给一个中性默认值。

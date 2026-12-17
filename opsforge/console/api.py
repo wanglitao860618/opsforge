@@ -21,8 +21,10 @@ from typing import Any
 from urllib.parse import urlparse
 
 from opsforge import __version__
+from opsforge.core import clients as clients_core
 from opsforge.core.audit import read as audit_read
 from opsforge.core.credentials import redact
+from opsforge.core.errors import ConfigError
 from opsforge.core.scoring import analyze
 
 from . import config_view as cv
@@ -101,6 +103,12 @@ def route(method: str, path: str, payload: dict[str, Any] | None = None) -> tupl
                 "audit_count": len(rows),
                 "scripts": runner.SCRIPT_COMMANDS,
             }, 200
+        if clean == "/api/clients":
+            try:
+                entries = clients_core.list_clients()
+            except ConfigError as exc:
+                return _error(str(exc), 400)
+            return {"clients": _redact(entries)}, 200
         return _error("未找到该 API", 404)
 
     # ---------------- POST ----------------
@@ -111,6 +119,10 @@ def route(method: str, path: str, payload: dict[str, Any] | None = None) -> tupl
             return _handle_analyze(payload)
         if clean == "/api/config/save":
             return _handle_config_save(payload)
+        if clean == "/api/clients":
+            return _handle_client_add(payload)
+        if clean == "/api/clients/delete":
+            return _handle_client_delete(payload)
         return _error("未找到该 API", 404)
 
     return _error("不支持的 HTTP 方法", 405)
@@ -169,6 +181,45 @@ def _handle_config_save(payload: dict[str, Any]) -> tuple[Any, int]:
     return {"ok": True, "path": target}, 200
 
 
+def _handle_client_add(payload: dict[str, Any]) -> tuple[Any, int]:
+    """登记客户：``{name, env_file, note?}`` → ``{ok, client}``。"""
+    name = str(payload.get("name", "") or "").strip()
+    env_file = str(payload.get("env_file", "") or "").strip()
+    note = str(payload.get("note", "") or "")
+    if not name or not env_file:
+        return _error("缺少 name 或 env_file 参数")
+    try:
+        entry = clients_core.add_client(name, env_file, note=note)
+    except ConfigError as exc:
+        return _error(str(exc), 400)
+    return {"ok": True, "client": _redact(entry)}, 200
+
+
+def _handle_client_delete(payload: dict[str, Any]) -> tuple[Any, int]:
+    """移除客户登记（不删除客户 .env 文件）。"""
+    name = str(payload.get("name", "") or "").strip()
+    if not name:
+        return _error("缺少 name 参数")
+    try:
+        clients_core.remove_client(name)
+    except ConfigError as exc:
+        return _error(str(exc), 400)
+    return {"ok": True, "removed": name}, 200
+
+
+def _decode_json_body(raw: bytes) -> dict[str, Any]:
+    """解析请求体 JSON：UTF-8 优先，GBK 兜底（兼容中文 Windows 终端里的 curl）。"""
+    if not raw:
+        return {}
+    for encoding in ("utf-8", "gbk"):
+        try:
+            parsed = json.loads(raw.decode(encoding))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            continue
+        return parsed if isinstance(parsed, dict) else {}
+    return {}
+
+
 def _redact(value: Any) -> Any:
     """递归脱敏响应中的字符串（约定5：所有响应经脱敏）。"""
     if isinstance(value, str):
@@ -219,10 +270,10 @@ class Handler(BaseHTTPRequestHandler):
         if not length:
             return {}
         try:
-            parsed = json.loads(self.rfile.read(length).decode("utf-8", "replace"))
-        except json.JSONDecodeError:
+            raw = self.rfile.read(length)
+        except OSError:
             return {}
-        return parsed if isinstance(parsed, dict) else {}
+        return _decode_json_body(raw)
 
     def do_GET(self) -> None:  # noqa: N802
         clean = urlparse(self.path).path

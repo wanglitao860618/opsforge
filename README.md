@@ -51,11 +51,12 @@
 - **凭据安全内建**：`redact()` 覆盖全部敏感键与 HTTP 头；审计日志 JSONL 脱敏落盘；配置视图只显示认证类型，不回显明文。
 - **本地 Web 控制台**：原生 HTML/JS/CSS 零构建，五个页面完成配置、运维、巡检、审计、查看，仅监听 `127.0.0.1`。
 - **可扩展架构**：`Protocol` + 注册表扩展点，新增数据库 / CI/CD 平台 / 能力域只需「加文件 + 注册」，不动核心逻辑。
+- **对外代运维工作流（`service_ops`）**：多客户档案（一客一 `.env`）、定时巡检调度、健康分品牌化 HTML 报告、企微 / 钉钉 / 飞书 / 通用 Webhook 告警推送，把「巡检 → 报告 → 告警 → 留痕」变成可交付给客户的闭环。
 
 ## 架构一览
 
 ```text
-L4 入口层    cli/* (4 个 CLI)            console/web/* (浏览器 UI)
+L4 入口层    cli/* (5 个 CLI)            console/web/* (浏览器 UI)
                   │                              │
 L3 服务层          │                     console/server + api + runner + config_view
                   │                              └─(subprocess --json)─► CLI
@@ -63,7 +64,8 @@ L3 服务层          │                     console/server + api + runner + co
 L2 能力层    inspectors/{system, database, devops, cicd}
                   │
                   ▼
-L1 基础层    core/{config, credentials, ssh, safety, audit, output, scoring, registry, errors}
+L1 基础层    core/{config, credentials, ssh, safety, audit, output, scoring, registry, errors,
+                  clients, notify, report, scheduler}
 ```
 
 依赖只能向下：`cli / console → inspectors → core`。`core` 不依赖任何上层模块。详见 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
@@ -90,9 +92,13 @@ python -m opsforge.cli.ops inspect --json
 # 5. 启动本地 Web 控制台（浏览器打开 http://127.0.0.1:8765）
 python -m opsforge.console.server
 #   Windows 用户也可直接双击 start.bat
+
+# 6.（可选）对外代运维：登记客户 → 巡检 → 出报告 → 配告警
+python -m opsforge.cli.service_ops clients add 客户A D:/clients/clientA/.env
+python -m opsforge.cli.service_ops report --client 客户A --alert
 ```
 
-> 完整 5 分钟上手见 [`docs/QUICKSTART.md`](docs/QUICKSTART.md)，全命令见 [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md)。
+> 完整 5 分钟上手见 [`docs/QUICKSTART.md`](docs/QUICKSTART.md)，全命令见 [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md)，代运维工作流见 [`docs/SERVICE_CLI.md`](docs/SERVICE_CLI.md)。
 
 ## 命令示例
 
@@ -111,6 +117,13 @@ python -m opsforge.cli.db_ops slowlog --limit 10 --json
 python -m opsforge.cli.devops_ops docker ps --json
 python -m opsforge.cli.devops_ops k8s get --resource pods --json
 python -m opsforge.cli.cicd_ops jenkins build --job deploy-demo --force --json
+
+# 对外代运维（多客户 / 报告 / 告警 / 定时调度）
+python -m opsforge.cli.service_ops clients add 客户A D:/clients/clientA/.env --note "标准版"
+python -m opsforge.cli.service_ops inspect --client 客户A --json
+python -m opsforge.cli.service_ops report --client 客户A --out reports/clientA.html
+python -m opsforge.cli.service_ops notify --client 客户A --dry-run      # 演练；真正外发加 --force
+python -m opsforge.cli.service_ops schedule daemon --interval 3600 --alert --report-dir reports/
 python -m opsforge.cli.cicd_ops gitlab pipelines --project my-group/my-app --json
 ```
 

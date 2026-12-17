@@ -338,10 +338,11 @@ const state = {
   script: 'ops',
   command: 'test',
   auditEntries: [],
+  clients: [],
   report: null,
   busy: false
 };
-const PAGE_LOADERS = { overview: loadOverview, audit: loadAudit, config: loadConfig, report: renderReport, ops: updatePreview };
+const PAGE_LOADERS = { overview: loadOverview, audit: loadAudit, config: loadConfig, report: renderReport, clients: loadClients, ops: updatePreview };
 
 function showPage(page) {
   if (!PAGE_LOADERS[page]) return;
@@ -702,6 +703,134 @@ async function runAnalyze() {
   }
 }
 
+/** 3.5) 客户管理：多客户档案 + 一键巡检 / 生成报告 */
+async function loadClients() {
+  const body = $('#clients-body');
+  try {
+    const data = await api('/api/clients');
+    state.clients = (data && data.clients) || [];
+    renderClients();
+  } catch (err) {
+    body.innerHTML = `<tr><td colspan="5" class="notice notice-danger">加载失败：${esc(err.message)}</td></tr>`;
+    $('#clients-count').textContent = '加载失败';
+  }
+}
+
+function renderClients() {
+  const body = $('#clients-body');
+  const list = state.clients || [];
+  $('#clients-count').textContent = `${list.length} 个客户`;
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="5" class="muted">尚未登记客户。填写上方表单，或执行 <code>service_ops clients add</code>。</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(item => `
+    <tr>
+      <td><strong>${esc(item.name)}</strong></td>
+      <td class="cell-truncate"><code>${esc(item.env_file || '—')}</code></td>
+      <td>${esc(item.note || '—')}</td>
+      <td>${esc(formatTime(item.created_at))}</td>
+      <td>
+        <button type="button" class="link-btn" data-client-action="inspect" data-client="${esc(item.name)}">巡检</button>
+        <button type="button" class="link-btn" data-client-action="report" data-client="${esc(item.name)}">生成报告</button>
+        <button type="button" class="link-btn" data-client-action="delete" data-client="${esc(item.name)}">移除</button>
+      </td>
+    </tr>`).join('');
+}
+
+async function addClient(event) {
+  event.preventDefault();
+  const name = $('#client-name').value.trim();
+  const env_file = $('#client-env').value.trim();
+  const note = $('#client-note').value.trim();
+  if (!name || !env_file) { toast('请填写客户名称与 .env 路径', 'warn'); return; }
+  try {
+    await api('/api/clients', { method: 'POST', body: { name, env_file, note } });
+    $('#client-form').reset();
+    toast(`已登记客户：${name}`, 'success');
+    loadClients();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+function renderClientResult(name, envelope) {
+  const card = $('#client-result-card');
+  card.hidden = false;
+  const badge = $('#client-result-badge');
+  const data = (envelope && envelope.data) || {};
+  const report = data.report || null;
+  if (!report) {
+    badge.className = 'badge badge-danger';
+    badge.textContent = '执行失败';
+    const message = (envelope && envelope.error && envelope.error.message) || '未返回巡检结果';
+    $('#client-result').innerHTML = `<p class="notice notice-danger">${esc(message)}</p>`;
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
+  const level = report.level || '—';
+  const lvl = level === '健康' ? 'ok' : (level === '需关注' ? 'warn' : 'danger');
+  badge.className = 'badge ' + (lvl === 'ok' ? 'badge-safe' : (lvl === 'warn' ? 'badge-warn' : 'badge-danger'));
+  badge.textContent = `${name} · ${level} · ${report.score} 分`;
+  const findings = report.findings || [];
+  const items = findings.map(item => `
+    <li class="finding-item">
+      <div class="finding-head">
+        <span class="finding-host">${esc(item.host || '—')}</span>
+        <span class="finding-metric">${esc(METRIC_LABELS[item.metric] || item.metric || '指标')}</span>
+        <span class="finding-value">${esc(item.value || '—')}</span>
+      </div>
+      <p class="finding-message">${esc(item.message || '')}</p>
+      <p class="finding-suggestion">${esc(item.suggestion || '暂无建议')}</p>
+    </li>`).join('');
+  const pathLine = data.report_path
+    ? `<p class="notice">报告已生成：<code>${esc(data.report_path)}</code></p>` : '';
+  $('#client-result').innerHTML = `
+    ${pathLine}
+    <div class="metric-row">
+      <div class="metric-tile"><span>客户</span><strong>${esc(name)}</strong></div>
+      <div class="metric-tile"><span>健康分</span><strong>${esc(report.score)}</strong><small>/ 100</small></div>
+      <div class="metric-tile"><span>异常项</span><strong>${esc(report.finding_count ?? findings.length)}</strong><small>项</small></div>
+      <div class="metric-tile"><span>等级</span><strong>${esc(level)}</strong></div>
+    </div>
+    <ul class="finding-list">${items || '<li class="all-clear">未发现异常项，各指标处于健康水位。</li>'}</ul>`;
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function runClientAction(action, name) {
+  if (action === 'delete') {
+    const okay = await confirmModal({
+      title: '移除客户登记',
+      message: `确认移除客户「${name}」的登记？只删除档案条目，不会删除其 .env 文件，也不影响目标主机。`,
+      confirmText: '确认移除'
+    });
+    if (!okay) return;
+    try {
+      await api('/api/clients/delete', { method: 'POST', body: { name } });
+      toast('已移除登记', 'success');
+      loadClients();
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+    return;
+  }
+  const args = action === 'report' ? ['report', '--client', name] : ['inspect', '--client', name];
+  try {
+    const envelope = await api('/api/run', {
+      method: 'POST',
+      body: { script: 'service_ops', command: `service_ops.${action}`, args }
+    });
+    renderClientResult(name, envelope);
+    if (action === 'report') toast(`已生成 ${name} 的巡检报告`, 'success');
+  } catch (err) {
+    if (err.payload && err.payload.needs_confirmation) {
+      toast(err.message || '该操作需要确认', 'warn');
+      return;
+    }
+    renderClientResult(name, { ok: false, error: { message: err.message } });
+  }
+}
+
 /** 4) 审计日志：表格 + 关键字过滤 + 刷新 */
 function normalizeAudit(payload) {
   if (Array.isArray(payload)) return payload;
@@ -848,6 +977,13 @@ function bindEvents() {
 
   $('#btn-audit-refresh').addEventListener('click', loadAudit);
   $('#audit-filter').addEventListener('input', renderAudit);
+
+  $('#btn-clients-refresh').addEventListener('click', loadClients);
+  $('#client-form').addEventListener('submit', addClient);
+  $('#clients-body').addEventListener('click', event => {
+    const button = event.target.closest('[data-client-action]');
+    if (button) runClientAction(button.dataset.clientAction, button.dataset.client);
+  });
 
   $('#btn-config-raw').addEventListener('click', showRawConfig);
   $('#btn-config-raw-hide').addEventListener('click', () => { $('#config-raw-card').hidden = true; });

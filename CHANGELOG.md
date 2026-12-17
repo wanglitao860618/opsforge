@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+### Added
+
+- **`service_ops` 对外代运维 CLI**：`clients`（多客户档案）/ `inspect`（客户巡检评分）/ `report`（品牌化 HTML 报告）/ `notify`（告警通道演练与测试）/ `schedule`（单轮或常驻定时巡检）。
+- **多客户档案**（`core/clients.py`）：客户名 → 独立 `.env` 路径登记到 `~/.opsforge/clients.json`（`OPS_CLIENTS_PATH` 可覆盖），档案不保存任何凭据。
+- **告警通知**（`core/notify.py`）：企业微信 / 钉钉 / 飞书 / 通用 Webhook 四通道，纯 urllib 零依赖；健康分低于 `OPS_ALERT_MIN_SCORE`（默认 70）或出现高危项触发；webhook 地址纳入脱敏范围；手动外发需 `--force`。
+- **巡检报告**（`core/report.py`）：单文件 HTML，含健康分、等级、异常项与处置建议、脱敏主机清单，可打印为 PDF；所有字段经 HTML 转义与 `redact()`。
+- **周期调度器**（`core/scheduler.py`）：固定间隔循环执行客户巡检，单轮失败不中断，记录每轮结果。
+- **Web 控制台「客户管理」页**：登记 / 移除客户，一键巡检、生成报告；新增 `GET/POST /api/clients` 与 `POST /api/clients/delete`。
+- **Windows 中文请求体兼容**：控制台解析 JSON 请求体时 UTF-8 优先、GBK 兜底，修复中文 Windows 终端 curl 发送中文客户名乱码。
+- `.env.example` 增加 `OPS_WEBHOOK_*` 与 `OPS_ALERT_MIN_SCORE` 配置段。
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
@@ -21,5 +34,6 @@
 
 - 由成熟蓝本 `linux-ssh-ops` 工程化演进而来，命令语义与参数名保持兼容，零学习成本迁移。
 
-[Unreleased]: https://github.com/wanglitao860618/opsforge/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/wanglitao860618/opsforge/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/wanglitao860618/opsforge/releases/tag/v0.2.0
 [0.1.0]: https://github.com/wanglitao860618/opsforge/releases/tag/v0.1.0

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "opsforge"
-version = "0.1.0"
+version = "0.2.0"
 description = "零依赖、本地优先的自动化运维工具箱：一套 CLI 打通 SSH/数据库/容器/CI/CD，一个本地 Web 控制台完成巡检评分与审计。"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -47,6 +47,7 @@ opsforge-ops = "opsforge.cli.ops:main"
 opsforge-db = "opsforge.cli.db_ops:main"
 opsforge-devops = "opsforge.cli.devops_ops:main"
 opsforge-cicd = "opsforge.cli.cicd_ops:main"
+opsforge-service = "opsforge.cli.service_ops:main"
 opsforge-console = "opsforge.console.server:main"
 
 [tool.setuptools.packages.find]
