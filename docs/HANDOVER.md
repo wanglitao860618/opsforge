@@ -27,7 +27,7 @@ opsforge 是零依赖、本地优先的自动化运维工具箱：4 个 CLI（SS
 | Web 控制台 | ✅ 六页面（含「客户管理」）+ API 全链路 200，仅监听 127.0.0.1:8765 |
 | 代运维闭环（v0.2.0） | ✅ `service_ops` 多客户档案 / 巡检 / 品牌化报告 / 告警通知 / 定时调度（单测覆盖，未接真实 Webhook） |
 | 商业化物料 | ✅ `../opsforge-sales/`（套餐定价、获客手册、接入路线图、样例报告）+ `../ops-delivery/`（软件清单 + 安装/联动/排障/入场执行文档） |
-| GitHub 发布 | ⏳ 待网络恢复推送（本地 5 个提交已就绪，见 §7） |
+| GitHub 发布 | ✅ 已上线 https://github.com/wanglitao860618/opsforge ：main 6 提交已推送、tag `v0.2.0` 已发布 Release（whl + tar.gz）、12 个 Topics 已打、CI 修好后全绿 |
 
 ## 2. 本地环境拓扑
 
@@ -101,7 +101,7 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 
 ## 5. 代码与提交规范
 
-- Git 仓库：项目根目录，`main` 分支，当前 5 个提交（v0.1.0 基线 + requirements 修复 + Redis 修复 + 文档 + v0.2.0 代运维层同步）。
+- Git 仓库：项目根目录，`main` 分支，当前 6 个提交（v0.1.0 基线 + requirements 修复 + Redis 修复 + 文档 + v0.2.0 代运维层同步 + CI 修复）；`origin` = GitHub 已推送，`local` = 本地裸仓库 `git-server/repos/opsforge.git`。
 - 提交遵循 Conventional Commits（feat/fix/docs/test）。
 - 依赖铁律：`cli/console → inspectors → core` 单向；core 不依赖上层；inspectors 互不依赖。CI 有结构检查。
 - 扩展点：新增数据库 / CI 平台 / 能力域 = 「加适配器文件 + 注册表注册」，不动核心逻辑，见 [`CONTRIBUTING.md`](../CONTRIBUTING.md)。
@@ -110,26 +110,33 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 
 | 编号 | 事项 | 优先级 | 说明 |
 |---|---|---|---|
-| T-1 | GitHub 仓库推送 | 高 | 本机直连 GitHub 网络不通（代理 502 / 直连超时）。备选通道已定：用户在网页创建空仓库 `opsforge` 后走 MCP 内部通道分批推送，或网络恢复后 `git push -u origin main`（GCM 会弹浏览器授权） |
+| T-1 | ~~GitHub 仓库推送~~ ✅ 已完成（2026-12-17） | - | 仓库 https://github.com/wanglitao860618/opsforge 已建（Public），main 已推送，`v0.2.0` Release 已发布；凭据由 Git Credential Manager 浏览器授权并缓存，后续 `git push origin main` 可直接推 |
 | T-2 | MySQL 凭据配置 | 中 | MySQL80 服务运行中但 root 密码未写入 `.env`。配置 `DB_TYPE=mysql` + `DB_PASSWORD` 后即可 `db_ops health --db-type mysql` 实战 |
 | T-3 | Jenkins API Token | 中 | Jenkins 8080 已开认证。用户登录后「People → Administrator → Security → Add API Token」，配置 `JENKINS_URL/JENKINS_USER/JENKINS_TOKEN` 后 `cicd_ops jenkins jobs` 即可实战 |
 | T-4 | Linux 巡检目标 | 中 | `ops inspect` 采集的是 Linux 命令（df/free/uptime），在 Windows 目标上不适用。接入 Linux 目标（VMware 虚拟机或云主机）后评分闭环才完整。D:\ruanjianbao 有 VMware Workstation 15 安装包与密钥，虚拟机 ISO 需自备 |
 | T-5 | Redis 5.0 兼容回归 | 低 | redis 适配器已按单命令修复并真机验证；后续新增命令时注意 redis-cli 不支持分号多语句 |
-| T-6 | README 动图 / PyPI / 双语 README | 低 | 涨星运营清单，见验收报告建议（Star 运营五条：动图、Topics、Release、Show HN、awesome lists） |
+| T-6 | README 动图 / PyPI / 双语 README | 低 | 涨星运营清单：Topics 与 Release 已完成（12 topics、v0.2.0 含 whl/tar.gz）；剩下 README 首屏动图、Show HN / awesome lists 投递、PyPI 发布 |
 | T-7 | 告警通道真实联调 | 中 | `service_ops notify` 目前仅用本地 mock 验证；需在 `.env` 填入真实 `OPS_WEBHOOK_WECOM/DINGTALK/FEISHU` 地址后 `--dry-run` 再 `--force` 实测 |
 | T-8 | 控制台巡检数据流 | 中 | `/api/analyze` 在未传 results 时返回 score 100 / host_count 0；需前端把「一键巡检」结果回传后评分才反映真实主机（v0.3 待修） |
 
-## 7. GitHub 推送操作指引（T-1 详细步骤）
+## 7. GitHub 发布状态与日常推送（T-1 已完成）
 
-**方式 A（网络恢复后，推荐）**：
+**2026-12-17 已执行**（网络恢复后一次完成）：
+- 用户在网页创建空仓库 `wanglitao860618/opsforge`（Public，未勾 README）→ `git push -u origin main` 成功（Git Credential Manager 弹「Connect to GitHub」窗口，浏览器 OAuth 授权，凭据已缓存到本机凭据管理器）
+- `git tag -a v0.2.0` 并推送 → Release 工作流成功，发布 https://github.com/wanglitao860618/opsforge/releases/tag/v0.2.0 （资产 `opsforge-0.2.0-py3-none-any.whl` 116,875B、`opsforge-0.2.0.tar.gz` 104,247B）
+- 仓库 Topics 已打 12 个：devops / ops / ssh / automation / python / cli / sre / monitoring / server-management / self-hosted / infrastructure / opsforge
+- 首次 CI 失败原因：`ubuntu-latest` 已切 Ubuntu 26.04，`setup-python` 无 3.9 预编译包 → 已修：CI 固定 `runs-on: ubuntu-22.04`、矩阵加 3.13、`fail-fast: false`（提交 `cbf5058`，CHANGELOG [Unreleased] Fixed 有记录）
+
+**日常推送**（凭据已缓存，无需再授权）：
 ```bash
 cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
-git remote add origin https://github.com/wanglitao860618/opsforge.git   # 已配置可跳过
-git push -u origin main        # 首次推送浏览器会弹 GitHub 授权窗口
-git tag v0.2.0 && git push origin v0.2.0   # 触发 release.yml 自动构建（__version__ 已同步 0.2.0）
+git push origin main           # → GitHub
+git push local main            # → 本地裸仓库 git-server/repos/opsforge.git
+git tag -a v0.x.y -m "说明" && git push origin v0.x.y   # 打新版（tag 必须等于 __version__）
 ```
+若某天凭据失效：执行一次 `git push` 会自动弹「Connect to GitHub」窗口，浏览器点 Authorize 即可。
 
-**方式 B（网络受限时）**：在 github.com/new 创建空仓库（不勾 README 初始化）→ 通过 WorkBuddy 的 GitHub 内部通道分批推送 103 个源码文件（不含 `.env`、`.venv`、缓存）。
+**网络备注（2026-12-17 起）**：GitHub 网页与 https push 已直连可用（走 `-c http.proxy= -c https.proxy=` 绕过本机 502 代理）；`hub.docker.com` 仍不可达。
 
 ## 8. 关键文件索引
 

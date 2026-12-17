@@ -52,7 +52,7 @@ jobs:
           ROOT = Path("opsforge")
           layers = {"core": 0, "inspectors": 1, "cli": 2, "console": 2}
 
-          def layer_of(path: Path) -> int | None:
+          def layer_of(path):
               parts = path.relative_to(ROOT).parts
               return layers.get(parts[0]) if parts else None
 
