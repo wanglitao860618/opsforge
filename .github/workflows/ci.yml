@@ -16,10 +16,13 @@ concurrency:
 jobs:
   quality:
     name: 静态检查 + 测试 + 结构校验
-    runs-on: ubuntu-latest
+    # 固定 ubuntu-22.04：ubuntu-latest 已切到 Ubuntu 26.04，actions/setup-python 没有 3.9 的预编译包
+    # （"The version '3.9' with architecture 'x64' was not found for Ubuntu 26.04"）。
+    runs-on: ubuntu-22.04
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.9", "3.11", "3.12"]
+        python-version: ["3.9", "3.11", "3.12", "3.13"]
     steps:
       - name: 检出代码
         uses: actions/checkout@v4

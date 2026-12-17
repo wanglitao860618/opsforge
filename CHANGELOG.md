@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **CI Python 3.9 矩阵失败**：`ubuntu-latest` 已切换到 Ubuntu 26.04，`actions/setup-python` 无 3.9 预编译包（`The version '3.9' ... was not found for Ubuntu 26.04`）。CI 固定 `runs-on: ubuntu-22.04`，新增 3.13 矩阵项并关闭 `fail-fast`（单个版本失败不再取消其它版本）。
+
 ## [0.2.0] - 2026-12-16
 
 ### Added
