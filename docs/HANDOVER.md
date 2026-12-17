@@ -27,7 +27,7 @@ opsforge 是零依赖、本地优先的自动化运维工具箱：4 个 CLI（SS
 | Web 控制台 | ✅ 六页面（含「客户管理」）+ API 全链路 200，仅监听 127.0.0.1:8765 |
 | 代运维闭环（v0.2.0） | ✅ `service_ops` 多客户档案 / 巡检 / 品牌化报告 / 告警通知 / 定时调度（单测覆盖，未接真实 Webhook） |
 | 商业化物料 | ✅ `../opsforge-sales/`（套餐定价、获客手册、接入路线图、样例报告）+ `../ops-delivery/`（软件清单 + 安装/联动/排障/入场执行文档） |
-| GitHub 发布 | ✅ 已上线 https://github.com/wanglitao860618/opsforge ：main 6 提交已推送、tag `v0.2.0` 已发布 Release（whl + tar.gz）、12 个 Topics 已打、CI 修好后全绿 |
+| GitHub 发布 | ✅ 已上线 https://github.com/wanglitao860618/opsforge ：main 8 提交已推送、tag `v0.2.0` 已发布 Release（whl + tar.gz）、12 个 Topics 已打、CI 修好后全绿 |
 
 ## 2. 本地环境拓扑
 
@@ -101,7 +101,7 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 
 ## 5. 代码与提交规范
 
-- Git 仓库：项目根目录，`main` 分支，当前 6 个提交（v0.1.0 基线 + requirements 修复 + Redis 修复 + 文档 + v0.2.0 代运维层同步 + CI 修复）；`origin` = GitHub 已推送，`local` = 本地裸仓库 `git-server/repos/opsforge.git`。
+- Git 仓库：项目根目录，`main` 分支，当前 8 个提交（v0.1.0 基线 + requirements 修复 + Redis 修复 + 文档 + v0.2.0 代运维层同步 + CI 修复 ×2（`cbf5058`、`80623bd`））；`origin` = GitHub 已推送，`local` = 本地裸仓库 `git-server/repos/opsforge.git`。
 - 提交遵循 Conventional Commits（feat/fix/docs/test）。
 - 依赖铁律：`cli/console → inspectors → core` 单向；core 不依赖上层；inspectors 互不依赖。CI 有结构检查。
 - 扩展点：新增数据库 / CI 平台 / 能力域 = 「加适配器文件 + 注册表注册」，不动核心逻辑，见 [`CONTRIBUTING.md`](../CONTRIBUTING.md)。
@@ -125,7 +125,7 @@ cd C:/Users/Administrator/WorkBuddy/2026-12-15-12-05-14/opsforge
 - 用户在网页创建空仓库 `wanglitao860618/opsforge`（Public，未勾 README）→ `git push -u origin main` 成功（Git Credential Manager 弹「Connect to GitHub」窗口，浏览器 OAuth 授权，凭据已缓存到本机凭据管理器）
 - `git tag -a v0.2.0` 并推送 → Release 工作流成功，发布 https://github.com/wanglitao860618/opsforge/releases/tag/v0.2.0 （资产 `opsforge-0.2.0-py3-none-any.whl` 116,875B、`opsforge-0.2.0.tar.gz` 104,247B）
 - 仓库 Topics 已打 12 个：devops / ops / ssh / automation / python / cli / sre / monitoring / server-management / self-hosted / infrastructure / opsforge
-- 首次 CI 失败原因：`ubuntu-latest` 已切 Ubuntu 26.04，`setup-python` 无 3.9 预编译包 → 已修：CI 固定 `runs-on: ubuntu-22.04`、矩阵加 3.13、`fail-fast: false`（提交 `cbf5058`，CHANGELOG [Unreleased] Fixed 有记录）
+- 首次 CI 失败原因：`ubuntu-latest` 已切 Ubuntu 26.04，`setup-python` 无 3.9 预编译包 → 已修：CI 固定 `runs-on: ubuntu-22.04`、矩阵加 3.13、`fail-fast: false`（`cbf5058`），随后 3.9 在「结构依赖校验」步骤报语法错（内联脚本用了 3.10+ 的 `int | None`）→ 去掉注解（`80623bd`）。最终 CI 3.9 / 3.11 / 3.12 / 3.13 四版本全绿
 
 **日常推送**（凭据已缓存，无需再授权）：
 ```bash
